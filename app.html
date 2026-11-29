@@ -138,6 +138,18 @@ h3{margin:0 0 8px;font-size:15px;color:var(--navy)}
     <button class="go" id="save">حفظ</button>
     <div class="msg" id="r-msg"></div>
   </div>
+  <div class="card">
+    <h3>وزن الباودر (آخر اليوم أو عند التغيير)</h3>
+    <label class="t">المكبس</label>
+    <div class="seg" id="g-wpress"><button data-v="Indian" class="on">هندي</button><button data-v="Turkish">تركي</button></div>
+    <label class="t">وزن جامبو الباودر (كجم)</label>
+    <input type="number" id="w-w" class="big" inputmode="decimal" placeholder="0">
+    <label class="t">ملاحظة (اختياري)</label>
+    <input type="text" id="w-note">
+    <button class="go" id="w-save">تسجيل وزن الباودر</button>
+    <div class="msg" id="w-msg"></div>
+    <div id="w-rows" style="margin-top:10px"></div>
+  </div>
   <div class="card res" id="result">
     <div class="st" id="r-st"></div>
     <div class="id" id="r-id"></div>
@@ -264,15 +276,28 @@ h3{margin:0 0 8px;font-size:15px;color:var(--navy)}
     <div class="seg" id="g-pmach"></div>
     <label class="t">الطلبية (العميل)</label>
     <select id="p-order"><option value="">— اختر الطلبية —</option></select>
+    <label class="t">الخطوة</label>
+    <div class="seg" id="g-pmode"><button data-v="feed" class="on">تغذية (أقراص داخلة)</button><button data-v="out">معبأ (ناتج)</button></div>
+    <div class="info" id="p-info">اختار الطلبية</div>
+    <div id="blk-feed">
+      <label class="t">الأقراص من</label>
+      <div class="seg" id="g-psrc"><button data-v="Cust" class="on">رصيد العميل</button><button data-v="Stock">رصيد المصنع</button></div>
+      <label class="t">وزن جامبو الأقراص الداخل للتعبئة (كجم)</label>
+      <input type="number" id="f-w" class="big" inputmode="decimal" placeholder="0">
+      <div id="f-reasonBox" style="display:none">
+        <div class="msg warn" style="display:block" id="f-rtext"></div>
+        <select id="f-reason" style="margin-top:8px"></select>
+      </div>
+      <button class="go" id="f-save">تسجيل التغذية</button>
+      <div class="msg" id="f-msg"></div>
+    </div>
+    <div id="blk-out" style="display:none">
     <label class="t">طريقة التعبئة</label>
     <div class="seg" id="g-ptype">
       <button data-v="Bag25" class="on">شكاير 25 كجم</button>
       <button data-v="Bag10">شكاير 10 كجم</button>
       <button data-v="Jumbo">جامبو باج</button>
     </div>
-    <label class="t">الأقراص من</label>
-    <div class="seg" id="g-psrc"><button data-v="Cust" class="on">رصيد العميل</button><button data-v="Stock">رصيد المصنع</button></div>
-    <div class="info" id="p-info">اختار الطلبية</div>
     <label class="t">وزن الجامبو المعبأ من الميزان (كجم، قائم)</label>
     <input type="number" id="p-gross" class="big" inputmode="decimal" placeholder="0">
     <div class="info" id="p-net" style="display:none"></div>
@@ -282,7 +307,9 @@ h3{margin:0 0 8px;font-size:15px;color:var(--navy)}
     </div>
     <button class="go" id="p-save">تسجيل الجامبو المعبأ</button>
     <div class="msg" id="p-msg"></div>
+    </div>
   </div>
+  <div class="card"><h3>آخر التغذيات</h3><div id="f-rows"></div></div>
   <div class="card"><h3>آخر التعبئات</h3><div id="p-rows"></div></div>
 
   <div class="card" id="o-new" style="display:none">
@@ -313,6 +340,11 @@ h3{margin:0 0 8px;font-size:15px;color:var(--navy)}
   <div class="card">
     <label class="t">الفترة (للهالك والإنتاجية)</label>
     <select id="rp-period"><option value="all">كل الفترة</option><option value="7">آخر 7 أيام</option><option value="month">هذا الشهر</option></select>
+  </div>
+  <div class="card"><h3>الحركة اليومية (لكل وردية)</h3>
+    <input type="date" id="rp-date" style="margin-bottom:8px">
+    <div id="rp-daily" style="overflow-x:auto"></div>
+    <div style="font-size:11px;color:var(--mute);margin-top:6px">الخام اللي بيتصرف في وردية ممكن يتكبس في اللي بعدها، فالإجمالي اليومي هو الأدق.</div>
   </div>
   <div class="card"><h3>الطلبيات</h3><div id="rp-orders"></div></div>
   <div class="card"><h3>رصيد الأقراص الجاهزة للتعبئة</h3><div id="rp-pools"></div></div>
@@ -387,6 +419,7 @@ function show(v) {
   if (v === 'raw') loadRaw();
   if (v === 'sieve') loadSieve();
   if (v === 'pack') loadPack();
+  if (v === 'reg') loadPowder();
 }
 document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => show(b.dataset.v));
 
@@ -406,6 +439,11 @@ seg('g-ekind');
 seg('g-iown', v => { $('#i-cust').style.display = v === 'Client' ? 'block' : 'none'; });
 seg('g-optype');
 seg('g-ptype', () => packInfo());
+seg('g-pmode', v => {
+  $('#blk-feed').style.display = v === 'feed' ? 'block' : 'none';
+  $('#blk-out').style.display = v === 'out' ? 'block' : 'none';
+  packInfo();
+});
 seg('g-psrc', () => packInfo());
 seg('g-raw', v => {
   document.querySelectorAll('.sub').forEach(e => e.classList.remove('on'));
@@ -513,12 +551,15 @@ function issueInfo() {
   if (!sup) $('#i-info').textContent = 'اختار المورد';
   else if (!b || b.recJ <= 0) $('#i-info').textContent = `مفيش دخول ${SALT_AR[salt]} مسجل لهذا المورد`;
   else {
-    let t = `رصيد ${SALT_AR[salt]}: ${fmt(b.balJ)} جامبو (${fmt(b.balKg)} كجم)<br>متوسط الجامبو: ${fmt(b.avg)} كجم`;
-    if (n > 0) { t += `<br>الوزن التقديري للصرف: <b>${fmt(Math.round(n * b.avg))} كجم</b>`; over = n > b.balJ; }
+    let t = `رصيد ${SALT_AR[salt]}: ${fmt(b.balJ)} جامبو (${fmt(b.balKg)} كجم)<br>متوسط جامبو المورد: ${fmt(b.avg)} كجم`;
+    if (n > 0) {
+      over = b.balJ < 1 || n > b.balKg;
+      if (b.avg > 0 && Math.abs(n - b.avg) / b.avg > 0.2) t += '<br>⚠ الوزن بعيد عن متوسط المورد (هيتسجل في الاستثناءات)';
+    }
     $('#i-info').innerHTML = t;
   }
   const parts = [];
-  if (over) parts.push('العدد أكبر من الرصيد المسجل');
+  if (over) parts.push('أكبر من الرصيد المسجل');
   if (m) parts.push(`${SALT_AR[salt]} مش المعتاد للمكبس ${PRESS_AR[press]}`);
   $('#i-reasonBox').style.display = parts.length ? 'block' : 'none';
   $('#i-rtext').textContent = parts.join(' · ') + '. اكتب السبب:';
@@ -543,15 +584,17 @@ async function saveIssue(confirmDup) {
   $('#i-msg').className = 'msg';
   const sup = $('#i-sup').value, n = Number($('#i-n').value);
   if (!sup) return setMsg('#i-msg', 'اختار المورد', 'err');
-  if (!(n > 0) || Math.floor(n) !== n) return setMsg('#i-msg', 'اكتب عدد صحيح', 'err');
+  if (!(n > 0)) return setMsg('#i-msg', 'اكتب وزن الجامبو من الميزان', 'err');
+  const own = val('g-iown') === 'Client' ? $('#i-cust').value : 'Stock';
+  if (!own) return setMsg('#i-msg', 'اختار العميل', 'err');
   const needReason = issueInfo();
   const b = $('#i-save'); b.disabled = true;
   try {
     const j = await api('add_issue', {
-      supplier: sup, salt: val('g-isalt'), press: val('g-ipress'), jumbos: n,
+      supplier: sup, salt: val('g-isalt'), press: val('g-ipress'), weight: n, owner: own,
       reason: needReason ? $('#i-reason').value : '', confirmDup: !!confirmDup
     });
-    setMsg('#i-msg', `اتسجل ${j.id} · الوزن التقديري ${fmt(j.est)} كجم · المتبقي ${fmt(j.balJ)} جامبو`, 'ok');
+    setMsg('#i-msg', `اتسجل ${j.id} · ${fmt(j.est)} كجم · المتبقي ${fmt(j.balJ)} جامبو (${fmt(j.balKg)} كجم)` + (j.flags.length ? ' · ⚠ ' + j.flags.join('; ') : ''), j.flags.length ? 'warn' : 'ok');
     $('#i-n').value = '';
     await loadRaw();
   } catch (e) {
@@ -615,7 +658,7 @@ function renderRaw() {
       <div class="m"><b>${esc(r.ID)}</b>
         <small>${esc(r.Supplier)} · ${esc(SALT_AR[r.Salt] || r.Salt)} · ${esc(PRESS_AR[r.Press] || r.Press)} · ${esc(r.Shift)}</small>
         <small>${esc(r.Timestamp)} · ${esc(r.User)}</small>${flagPill(r)}</div>
-      <div class="w">${fmt(r.Jumbos)} جامبو<small>${fmt(r.Est_kg)} kg</small></div>${btns('issue', r)}
+      <div class="w">${fmt(r.Est_kg)} kg<small>${r.Owner && r.Owner !== 'Stock' ? esc(r.Owner) : 'رصيد المصنع'}</small></div>${btns('issue', r)}
     </div>`).join('') || empty('لسه مفيش صرف');
   $('#c-rows').innerHTML = RAW.receipts.slice(0, 30).map(r => `
     <div class="row ${r.Void === 'yes' ? 'void' : ''}">
@@ -652,7 +695,7 @@ function renderRaw() {
 
 async function amendRaw(kind, id) {
   const data = { kind, id };
-  if (kind === 'issue') { const n = prompt('العدد الجديد للجامبوهات في ' + id); if (!n) return; data.jumbos = Number(n); }
+  if (kind === 'issue') { const n = prompt('الوزن الجديد (كجم) للجامبو الخام ' + id); if (!n) return; data.weight = Number(n); }
   else { const k = prompt('الوزن الصافي الجديد بالكجم لـ ' + id); if (!k) return; data.net_kg = Number(k); }
   const r = prompt('سبب التعديل (إجباري)'); if (!r) return; data.reason = r;
   try { await api('amend', data); loadRaw(); } catch (e) { alert(errText(e)); }
@@ -768,6 +811,15 @@ function renderPack() {
       ${isSup() && r.Void !== 'yes' ? `<div><button class="sm" onclick="amendPack('${esc(r.ID)}')">تعديل</button><button class="sm" onclick="voidPack('${esc(r.ID)}')">إلغاء</button></div>` : ''}
     </div>`).join('') || empty('لسه مفيش تعبئات');
 
+  $('#f-rows').innerHTML = (PK.feeds || []).slice(0, 30).map(r => `
+    <div class="row ${r.Void === 'yes' ? 'void' : ''}">
+      <div class="m"><b>${esc(r.ID)}</b>
+        <small>${esc(r.Machine)} · ${esc(r.Customer)} · من ${esc(resLabel(r.Source))}</small>
+        <small>${esc(r.Timestamp)} · ${esc(r.User)}</small>${flagPill(r)}</div>
+      <div class="w">${fmt(r.Weight_kg)}</div>
+      ${isSup() && r.Void !== 'yes' ? `<div><button class="sm" onclick="amendFeed('${esc(r.ID)}')">تعديل</button><button class="sm" onclick="voidFeed('${esc(r.ID)}')">إلغاء</button></div>` : ''}
+    </div>`).join('') || empty('لسه مفيش تغذيات');
+
   if (isSup()) {
     $('#o-list').innerHTML = PK.orders.map(o => {
       const pct = o.pct, cls = pct > 100 ? 'over' : pct >= 100 ? 'full' : '';
@@ -792,8 +844,31 @@ $('#p-order').onchange = () => {
   packInfo();
 };
 $('#p-gross').oninput = () => packInfo();
+$('#f-w').oninput = () => packInfo();
+
+function feedInfo() {
+  if (!CFG) return false;
+  const o = selOrder(), w = Number($('#f-w').value), src = val('g-psrc');
+  if (!o) { $('#p-info').textContent = 'اختار الطلبية'; $('#f-reasonBox').style.display = 'none'; return false; }
+  const key = src === 'Cust' ? o.customer : 'Stock';
+  const pool = poolOf(key), avail = pool ? pool.avail : 0;
+  $('#p-info').innerHTML = `${esc(o.name)} — المطلوب ${fmt(o.targetKg / 1000)} طن · دخل التعبئة <b>${fmt(r1(o.fedKg / 1000))}</b> طن · معبأ ${fmt(r1(o.packedKg / 1000))} طن (${o.pct}%)<br>` +
+    `المتاح من ${esc(resLabel(key))}: <b>${fmt(avail)} كجم</b>`;
+  const parts = [];
+  if (w > 0) {
+    if (w > avail) parts.push('أكبر من المتاح في المصدر ده');
+    if (w < CFG.minW || w > CFG.maxW) parts.push(`الوزن خارج المعتاد (${CFG.minW}–${CFG.maxW} كجم)`);
+  }
+  $('#f-reasonBox').style.display = parts.length ? 'block' : 'none';
+  $('#f-rtext').textContent = parts.join(' · ') + '. اكتب السبب:';
+  return parts.length > 0;
+}
 
 function packInfo() {
+  return val('g-pmode') === 'out' ? packInfoOut() : feedInfo();
+}
+
+function packInfoOut() {
   if (!CFG) return false;
   const o = selOrder(), g = Number($('#p-gross').value), pt = val('g-ptype'), src = val('g-psrc');
   let needReason = false;
@@ -801,7 +876,7 @@ function packInfo() {
   const srcKey = src === 'Cust' ? o.customer : 'Stock';
   const pool = poolOf(srcKey), avail = pool ? pool.avail : 0;
   $('#p-info').innerHTML = `${esc(o.name)} — المطلوب ${fmt(o.targetKg / 1000)} طن · معبأ <b>${fmt(r1(o.packedKg / 1000))}</b> طن (${o.pct}%)<br>` +
-    `${fmt(o.units)} جامبو${o.bags ? ' ≈ ' + fmt(o.bags) + ' شكارة' : ''}<br>المتاح من ${esc(resLabel(srcKey))}: <b>${fmt(avail)} كجم</b>`;
+    `${fmt(o.units)} جامبو${o.bags ? ' ≈ ' + fmt(o.bags) + ' شكارة' : ''}<br>دخل التعبئة: <b>${fmt(r1(o.fedKg / 1000))}</b> طن · الفاقد لحد دلوقتي: ${fmt(r1(o.fedKg - o.packedKg))} كجم`;
   const parts = [];
   if (g > 0) {
     const net = r1(g - CFG.tare);
@@ -809,7 +884,7 @@ function packInfo() {
     $('#p-net').style.display = 'block';
     $('#p-net').innerHTML = `الصافي: <b>${fmt(net)} كجم</b>` + (est != null ? ` · ≈ ${est.toFixed(1)} شكارة` : ' · جامبو واحد');
     if (net < CFG.packMin || net > CFG.packMax) parts.push(`الصافي خارج المعتاد (${CFG.packMin}–${CFG.packMax} كجم)`);
-    if (net > avail) parts.push('أكبر من المتاح في المصدر ده');
+    if (o.packedKg + net > o.fedKg + 0.5) parts.push('المعبأ أكبر من الأقراص اللي دخلت التعبئة (سجّل التغذية الأول)');
     needReason = parts.length > 0;
   } else $('#p-net').style.display = 'none';
   $('#p-reasonBox').style.display = needReason ? 'block' : 'none';
@@ -831,7 +906,8 @@ async function savePack(confirmDup) {
       gross: g, reason: needReason ? $('#p-reason').value : '', confirmDup: !!confirmDup
     });
     let t = `اتسجل ${j.id} · صافي ${fmt(j.net)} كجم` + (j.est !== '' ? ` ≈ ${j.est} شكارة` : '') +
-      ` · الطلبية: ${fmt(r1(j.packedKg / 1000))} من ${fmt(j.target / 1000)} طن (${j.pct}%) · ${j.units} جامبو`;
+      ` · الطلبية: ${fmt(r1(j.packedKg / 1000))} من ${fmt(j.target / 1000)} طن (${j.pct}%) · ${j.units} جامبو` +
+      ` · دخل التعبئة ${fmt(r1(j.fed / 1000))} طن · الفاقد ${fmt(j.loss)} كجم`;
     let cls = 'ok';
     if (j.over) { t += ' · ⚠ تعدّينا الكمية المطلوبة!'; cls = 'err'; }
     else if (j.reached) { t += ' · ✅ وصلنا للكمية المطلوبة. بلّغ المدير عشان يقفل الطلبية'; cls = 'ok'; }
@@ -847,6 +923,87 @@ async function savePack(confirmDup) {
   b.disabled = false;
 }
 $('#p-save').onclick = () => savePack(false);
+
+seg('g-wpress');
+async function loadPowder() {
+  try {
+    const j = await api('powder_list');
+    $('#w-rows').innerHTML = j.rows.slice(0, 15).map(r => `
+    <div class="row ${r.Void === 'yes' ? 'void' : ''}">
+      <div class="m"><b>${esc(r.ID)}</b>
+        <small>${esc(PRESS_AR[r.Press] || r.Press)}${r.Note ? ' · ' + esc(r.Note) : ''}</small>
+        <small>${esc(r.Timestamp)} · ${esc(r.User)}</small>${flagPill(r)}</div>
+      <div class="w">${fmt(r.Weight_kg)}</div>
+      ${isSup() && r.Void !== 'yes' ? `<div><button class="sm" onclick="amendPowder('${esc(r.ID)}')">تعديل</button><button class="sm" onclick="voidPowder('${esc(r.ID)}')">إلغاء</button></div>` : ''}
+    </div>`).join('') || empty('لسه مفيش باودر متسجل');
+  } catch (e) {}
+}
+async function savePowder(confirmDup) {
+  $('#w-msg').className = 'msg';
+  const w = Number($('#w-w').value);
+  if (!(w > 0)) return setMsg('#w-msg', 'اكتب وزن جامبو الباودر', 'err');
+  let reason = '';
+  if (w > 1300) { reason = prompt('الوزن أكبر من 1300 كجم. اكتب السبب'); if (!reason) return; }
+  const b = $('#w-save'); b.disabled = true;
+  try {
+    const j = await api('add_powder', { press: val('g-wpress'), weight: w, note: $('#w-note').value, reason, confirmDup: !!confirmDup });
+    setMsg('#w-msg', `اتسجل ${j.id} · ${fmt(w)} كجم · إجمالي باودر النهارده ${fmt(j.dayKg)} كجم (${j.dayN} جامبو)` +
+      (j.flags.length ? ' · ⚠ ' + j.flags.join('; ') : ''), j.flags.length ? 'warn' : 'ok');
+    $('#w-w').value = ''; $('#w-note').value = '';
+    loadPowder();
+  } catch (e) {
+    if (e.message === 'dup') {
+      if (confirm(`في جامبو باودر بنفس الوزن اتسجل من دقايق (${e.data.dup}).\nتسجل تاني برضو؟`)) { b.disabled = false; return savePowder(true); }
+    } else setMsg('#w-msg', errText(e), 'err');
+  }
+  b.disabled = false;
+}
+$('#w-save').onclick = () => savePowder(false);
+async function amendPowder(id) {
+  const w = prompt('الوزن الجديد (كجم) للباودر ' + id); if (!w) return;
+  const r = prompt('سبب التعديل (إجباري)'); if (!r) return;
+  try { await api('amend', { kind: 'powder', id, weight: Number(w), reason: r }); loadPowder(); } catch (e) { alert(errText(e)); }
+}
+async function voidPowder(id) {
+  const r = prompt('سبب إلغاء ' + id + ' (إجباري)'); if (!r) return;
+  try { await api('void', { kind: 'powder', id, reason: r }); loadPowder(); } catch (e) { alert(errText(e)); }
+}
+
+async function saveFeed(confirmDup) {
+  $('#f-msg').className = 'msg';
+  const o = selOrder(), w = Number($('#f-w').value), machine = val('g-pmach');
+  if (!machine) return setMsg('#f-msg', 'اختار ماكينة التعبئة', 'err');
+  if (!o) return setMsg('#f-msg', 'اختار الطلبية', 'err');
+  if (!(w > 0)) return setMsg('#f-msg', 'اكتب وزن جامبو الأقراص', 'err');
+  const needReason = feedInfo();
+  const b = $('#f-save'); b.disabled = true;
+  try {
+    const j = await api('add_feed', {
+      machine, order: o.id, source: val('g-psrc') === 'Cust' ? o.customer : 'Stock', weight: w,
+      reason: needReason ? $('#f-reason').value : '', confirmDup: !!confirmDup
+    });
+    setMsg('#f-msg', `اتسجل ${j.id} · ${fmt(w)} كجم · دخل التعبئة للطلبية ${fmt(r1(j.fedKg / 1000))} طن · معبأ ${fmt(r1(j.packedKg / 1000))} طن · الفاقد ${fmt(j.loss)} كجم` +
+      (j.flags.length ? ' · ⚠ ' + j.flags.join('; ') : ''), j.flags.length ? 'warn' : 'ok');
+    $('#f-w').value = ''; $('#f-w').focus();
+    await loadPack();
+  } catch (e) {
+    if (e.message === 'dup') {
+      if (confirm(`في تغذية بنفس الماكينة والطلبية والوزن اتسجلت من دقايق (${e.data.dup}).\nتسجل تاني برضو؟`)) { b.disabled = false; return saveFeed(true); }
+    } else setMsg('#f-msg', errText(e), 'err');
+  }
+  b.disabled = false;
+}
+$('#f-save').onclick = () => saveFeed(false);
+
+async function amendFeed(id) {
+  const w = prompt('الوزن الجديد (كجم) للتغذية ' + id); if (!w) return;
+  const r = prompt('سبب التعديل (إجباري)'); if (!r) return;
+  try { await api('amend', { kind: 'feed', id, weight: Number(w), reason: r }); loadPack(); } catch (e) { alert(errText(e)); }
+}
+async function voidFeed(id) {
+  const r = prompt('سبب إلغاء ' + id + ' (إجباري)'); if (!r) return;
+  try { await api('void', { kind: 'feed', id, reason: r }); loadPack(); } catch (e) { alert(errText(e)); }
+}
 
 async function amendPack(id) {
   const g = prompt('الوزن القائم الجديد (كجم) لـ ' + id); if (!g) return;
@@ -938,13 +1095,38 @@ async function voidJ(id) {
 
 // ---------- reports ----------
 $('#rp-period').onchange = () => loadReports();
+$('#rp-date').onchange = () => loadReports();
+const SH_AR = { 'Shift 1 (8-4)': 'وردية 1', 'Shift 2 (4-10)': 'وردية 2', 'Off-hours': 'خارج الدوام', 'Total': 'الإجمالي' };
+function renderDaily(dl) {
+  const rows = dl.rows;
+  const line = (label, f, bold) => `<tr><td style="padding:6px 4px;color:#6b7785">${label}</td>${rows.map(r =>
+    `<td style="padding:6px 4px;text-align:center;direction:ltr;${bold || r.shift === 'Total' ? 'font-weight:800;' : ''}">${f(r)}</td>`).join('')}</tr>`;
+  const n = (x, c) => (x || c) ? fmt(x) + (c ? ` <small style="color:#6b7785">(${c})</small>` : '') : '—';
+  $('#rp-daily').innerHTML = `<table style="width:100%;border-collapse:collapse;font-size:12px">
+    <tr style="border-bottom:2px solid #eef1f4"><td></td>${rows.map(r => `<td style="padding:6px 4px;text-align:center;font-weight:800;color:#0b2a4a">${SH_AR[r.shift] || r.shift}</td>`).join('')}</tr>
+    ${line('خام مصروف (كجم)', r => n(r.rawKg, r.rawN))}
+    ${line('أقراص سليمة طالعة من المكبس', r => n(r.sound, r.soundN))}
+    ${line('الفرق (خام − سليم)', r => n(r.gap1), true)}
+    ${line('منه باودر مخلوط (مقاس)', r => n(r.mixed, r.mixedN))}
+    ${line('منه إنتاج تام (مقاس)', r => n(r.full, r.fullN))}
+    ${line('باودر موزون (آخر اليوم)', r => n(r.powKg, r.powN))}
+    ${line('فاقد غير مقاس', r => n(r.unmeasured), true)}
+    <tr><td colspan="${rows.length + 1}" style="border-top:2px solid #eef1f4"></td></tr>
+    ${line('أقراص دخلت التعبئة', r => n(r.feedKg, r.feedN))}
+    ${line('معبأ (صافي)', r => n(r.packKg, r.packN))}
+    ${line('شكاير تقريبًا', r => n(r.bags))}
+    ${line('فاقد التعبئة', r => n(r.packLoss), true)}
+  </table>`;
+}
 async function loadReports() {
   if (!isSup()) return;
   const p = $('#rp-period').value, today = new Date().toLocaleDateString('sv-SE');
   const from = p === '7' ? new Date(Date.now() - 7 * 864e5).toLocaleDateString('sv-SE') : p === 'month' ? today.slice(0, 8) + '01' : '';
   try {
-    const [rp, li, rw, sv, pk] = await Promise.all([api('report', { from }), api('list', { limit: 300 }), api('raw_list', { limit: 100 }), api('pending_sieve'), api('pack_list')]);
+    if (!$('#rp-date').value) $('#rp-date').value = today;
+    const [rp, li, rw, sv, pk, dl] = await Promise.all([api('report', { from }), api('list', { limit: 300 }), api('raw_list', { limit: 100 }), api('pending_sieve'), api('pack_list'), api('daily', { date: $('#rp-date').value })]);
     ROWS = li.rows;
+    renderDaily(dl);
     $('#rp-orders').innerHTML = pk.orders.map(o => {
       const cls = o.pct > 100 ? 'over' : o.pct >= 100 ? 'full' : '';
       return `<div class="bal"><div class="n">${esc(o.customer)} · ${esc(o.name)} <span class="pill ${o.status === 'Closed' ? 'ok' : ''}">${o.status === 'Closed' ? 'مقفولة' : 'مفتوحة'}</span></div>
@@ -953,7 +1135,7 @@ async function loadReports() {
     }).join('') || empty('مفيش طلبيات');
     $('#rp-pools').innerHTML = pk.pools.map(o => `
       <div class="bal"><div class="n">${esc(resLabel(o.pool))}</div>
-        <div class="g"><div>جاهز<b>${fmt(o.ready)}</b></div><div>اتعبّى<b>${fmt(o.packed)}</b></div>
+        <div class="g"><div>جاهز<b>${fmt(o.ready)}</b></div><div>دخل التعبئة<b>${fmt(o.packed)}</b></div>
         <div class="${o.avail < 0 ? 'low' : 'good'}">المتاح<b>${fmt(o.avail)}</b></div></div></div>`).join('') || empty('مفيش أرصدة');
     $('#rp-waste').innerHTML = rp.rows.map(o => `
       <div class="bal"><div class="n">${esc(o.supplier)} · ${esc(SALT_AR[o.salt] || o.salt)}</div>
