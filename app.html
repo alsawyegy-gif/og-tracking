@@ -164,8 +164,11 @@ h3{margin:0 0 8px;font-size:15px;color:var(--navy)}
       <div class="seg" id="g-isalt"><button data-v="Coarse">خشن</button><button data-v="Fine" class="on">ناعم</button><button data-v="Sugar">سكري</button></div>
       <label class="t">المكبس</label>
       <div class="seg" id="g-ipress"><button data-v="Indian" class="on">هندي</button><button data-v="Turkish">تركي</button></div>
-      <label class="t">عدد الجامبوهات المصروفة</label>
-      <input type="number" id="i-n" class="big" inputmode="numeric" placeholder="0">
+      <label class="t">الخام ده بتاع</label>
+      <div class="seg" id="g-iown"><button data-v="Stock" class="on">رصيد المصنع</button><button data-v="Client">رصيد لعميل</button></div>
+      <select id="i-cust" style="display:none;margin-top:8px"></select>
+      <label class="t">وزن الجامبو الخام من الميزان (كجم)</label>
+      <input type="number" id="i-n" class="big" inputmode="decimal" placeholder="0">
       <div class="info" id="i-info">اختار المورد</div>
       <div id="i-reasonBox" style="display:none">
         <div class="msg warn" style="display:block" id="i-rtext"></div>
@@ -400,6 +403,7 @@ seg('g-res', v => { $('#client').style.display = v === 'Client' ? 'block' : 'non
 seg('g-ipress', v => { if (!touched.isalt) pick('g-isalt', autoSalt(v)); issueInfo(); });
 seg('g-isalt', () => { touched.isalt = true; issueInfo(); });
 seg('g-ekind');
+seg('g-iown', v => { $('#i-cust').style.display = v === 'Client' ? 'block' : 'none'; });
 seg('g-optype');
 seg('g-ptype', () => packInfo());
 seg('g-psrc', () => packInfo());
@@ -447,10 +451,11 @@ function start(j) {
   const copts = j.customers.length
     ? '<option value="">— اختر العميل —</option>' + j.customers.map(c => `<option value="${esc(c.code)}">${esc(c.code)} — ${esc(c.name)}</option>`).join('')
     : '<option value="">(ضيف العملاء في تبويب Customers بالشيت)</option>';
-  $('#client').innerHTML = copts; $('#o-cust').innerHTML = copts;
+  $('#client').innerHTML = copts; $('#o-cust').innerHTML = copts; $('#i-cust').innerHTML = copts;
   $('#reason').innerHTML = j.reasons.map(r => `<option>${esc(r)}</option>`).join('');
   $('#i-reason').innerHTML = j.rawReasons.map(r => `<option>${esc(r)}</option>`).join('');
   $('#p-reason').innerHTML = j.packReasons.map(r => `<option>${esc(r)}</option>`).join('');
+  $('#f-reason').innerHTML = j.packReasons.map(r => `<option>${esc(r)}</option>`).join('');
   $('#g-pmach').innerHTML = j.machines.map(m => `<button data-v="${esc(m)}">${esc(m)}</button>`).join('');
   seg('g-pmach', v => LS.set('og_machine', v));
   const sm = LS.get('og_machine'); if (sm && j.machines.indexOf(sm) >= 0) pick('g-pmach', sm);
